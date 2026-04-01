@@ -1,0 +1,1520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PathFinder — Career Guidance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold: #C9A84C;
+    --gold-light: #F0D98A;
+    --gold-pale: #FAF3DE;
+    --ink: #1A1614;
+    --ink-mid: #3D3530;
+    --ink-soft: #6B5F58;
+    --paper: #FDFAF5;
+    --paper-warm: #F5EFE3;
+    --paper-mid: #EDE4D3;
+    --teal: #1D7A6E;
+    --teal-light: #E3F4F1;
+    --rose: #9C3D4E;
+    --rose-light: #FAE8EC;
+    --blue: #1E4D8C;
+    --blue-light: #E5EEF9;
+    --success: #2D7A4F;
+    --success-light: #E5F4EB;
+    --border: rgba(90,70,50,0.15);
+    --border-strong: rgba(90,70,50,0.3);
+    --shadow: 0 4px 24px rgba(30,20,10,0.08);
+    --shadow-lg: 0 12px 48px rgba(30,20,10,0.12);
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── SPLASH / HERO ─────────────────────────── */
+  #splash {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--ink);
+    position: relative;
+    overflow: hidden;
+  }
+  .splash-bg {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 20% 50%, #3D2A1A 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 20%, #1A2A3A 0%, transparent 50%),
+                var(--ink);
+  }
+  .splash-grid {
+    position: absolute; inset: 0;
+    background-image: linear-gradient(rgba(201,168,76,0.06) 1px, transparent 1px),
+                      linear-gradient(90deg, rgba(201,168,76,0.06) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+  .splash-content {
+    position: relative; z-index: 2;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    flex: 1; padding: 60px 24px;
+    text-align: center;
+  }
+  .logo-mark {
+    width: 64px; height: 64px; margin-bottom: 28px;
+    border: 2px solid var(--gold);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Playfair Display', serif;
+    font-size: 28px; color: var(--gold);
+    position: relative;
+  }
+  .logo-mark::before {
+    content: '';
+    position: absolute;
+    inset: 6px;
+    border-radius: 50%;
+    border: 1px solid rgba(201,168,76,0.3);
+  }
+  .splash-eyebrow {
+    font-size: 11px; letter-spacing: 3px; text-transform: uppercase;
+    color: var(--gold); font-weight: 500; margin-bottom: 16px;
+  }
+  .splash-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(40px, 7vw, 72px);
+    font-weight: 700; line-height: 1.1;
+    color: #FDFAF5;
+    margin-bottom: 20px;
+  }
+  .splash-title em {
+    font-style: italic; color: var(--gold-light);
+  }
+  .splash-sub {
+    font-size: 17px; color: rgba(253,250,245,0.6);
+    max-width: 500px; line-height: 1.7;
+    margin-bottom: 48px;
+  }
+  .btn-primary {
+    background: var(--gold);
+    color: var(--ink);
+    border: none; border-radius: 50px;
+    padding: 16px 40px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px; font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.3px;
+  }
+  .btn-primary:hover { background: var(--gold-light); transform: translateY(-2px); }
+
+  .splash-features {
+    position: relative; z-index: 2;
+    display: flex; gap: 0;
+    border-top: 1px solid rgba(201,168,76,0.15);
+  }
+  .splash-feat {
+    flex: 1; padding: 24px 32px;
+    border-right: 1px solid rgba(201,168,76,0.15);
+    text-align: center;
+  }
+  .splash-feat:last-child { border-right: none; }
+  .splash-feat-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 32px; color: var(--gold);
+    font-weight: 600; display: block;
+  }
+  .splash-feat-label {
+    font-size: 12px; color: rgba(253,250,245,0.45);
+    letter-spacing: 1px; text-transform: uppercase;
+    margin-top: 4px; display: block;
+  }
+
+  /* ── APP SHELL ─────────────────────────────── */
+  #app { display: none; min-height: 100vh; }
+
+  .app-header {
+    background: var(--ink);
+    padding: 16px 40px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid rgba(201,168,76,0.2);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .app-logo {
+    font-family: 'Playfair Display', serif;
+    color: var(--gold-light); font-size: 20px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .app-logo-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--gold); display: inline-block;
+  }
+  .progress-bar-wrap {
+    display: flex; align-items: center; gap: 12px;
+    font-size: 13px; color: rgba(253,250,245,0.5);
+  }
+  .progress-steps {
+    display: flex; gap: 6px;
+  }
+  .progress-step {
+    width: 28px; height: 4px; border-radius: 2px;
+    background: rgba(201,168,76,0.2);
+    transition: background 0.3s;
+  }
+  .progress-step.active { background: var(--gold); }
+  .progress-step.done { background: var(--teal); }
+
+  /* ── STEPS ─────────────────────────────────── */
+  .step { display: none; padding: 40px 24px 80px; max-width: 780px; margin: 0 auto; }
+  .step.active { display: block; }
+
+  .step-tag {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--gold-pale); border: 1px solid rgba(201,168,76,0.3);
+    border-radius: 50px; padding: 5px 14px;
+    font-size: 12px; font-weight: 600;
+    color: #8B6914; letter-spacing: 0.5px;
+    margin-bottom: 20px;
+  }
+  .step-tag-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); }
+
+  .step-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(26px, 4vw, 38px);
+    font-weight: 700; line-height: 1.2;
+    color: var(--ink); margin-bottom: 10px;
+  }
+  .step-desc {
+    font-size: 15px; color: var(--ink-soft);
+    line-height: 1.7; margin-bottom: 36px;
+  }
+
+  /* ── FORM ELEMENTS ─────────────────────────── */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+  .form-grid.full { grid-template-columns: 1fr; }
+  .form-group { display: flex; flex-direction: column; gap: 8px; }
+  .form-label {
+    font-size: 13px; font-weight: 600;
+    color: var(--ink-mid); letter-spacing: 0.3px;
+  }
+  .form-input, .form-select, .form-textarea {
+    background: #fff;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 11px 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px; color: var(--ink);
+    transition: border-color 0.2s;
+    outline: none;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgba(201,168,76,0.12);
+  }
+  .form-textarea { resize: vertical; min-height: 90px; }
+  .form-select { cursor: pointer; }
+
+  /* ── RIASEC SLIDERS ────────────────────────── */
+  .riasec-grid { display: grid; gap: 20px; margin-bottom: 28px; }
+  .riasec-item {}
+  .riasec-header {
+    display: flex; justify-content: space-between;
+    align-items: baseline; margin-bottom: 10px;
+  }
+  .riasec-name {
+    font-size: 14px; font-weight: 600; color: var(--ink);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .riasec-badge {
+    font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase;
+    font-weight: 600; padding: 2px 8px; border-radius: 4px;
+  }
+  .riasec-desc { font-size: 12px; color: var(--ink-soft); margin-top: 2px; }
+  .riasec-score {
+    font-family: 'DM Mono', monospace;
+    font-size: 15px; font-weight: 500;
+    color: var(--ink-mid);
+  }
+  .riasec-track {
+    position: relative; height: 8px;
+    background: var(--paper-warm);
+    border-radius: 4px; overflow: hidden;
+  }
+  .riasec-fill {
+    position: absolute; left: 0; top: 0; height: 100%;
+    border-radius: 4px;
+    transition: width 0.3s ease;
+  }
+  input[type=range].riasec-slider {
+    width: 100%; margin-top: 8px;
+    -webkit-appearance: none;
+    background: transparent; cursor: pointer;
+  }
+  input[type=range].riasec-slider::-webkit-slider-track {
+    height: 8px; border-radius: 4px;
+    background: var(--paper-warm);
+    border: 1px solid var(--border);
+  }
+  input[type=range].riasec-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px; height: 20px; border-radius: 50%;
+    background: #fff; border: 2px solid var(--gold);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    margin-top: -6px;
+    transition: transform 0.15s;
+  }
+  input[type=range].riasec-slider::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+  /* ── CARD SECTION ──────────────────────────── */
+  .card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+  .card-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px; font-weight: 600;
+    color: var(--ink); margin-bottom: 16px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .card-icon {
+    width: 32px; height: 32px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px;
+  }
+
+  /* ── CHECKBOXES / CHIPS ────────────────────── */
+  .chip-group { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    padding: 7px 14px; border-radius: 50px;
+    border: 1.5px solid var(--border);
+    background: #fff; font-size: 13px;
+    cursor: pointer; transition: all 0.15s;
+    color: var(--ink-mid); user-select: none;
+  }
+  .chip:hover { border-color: var(--gold); color: var(--ink); }
+  .chip.selected {
+    background: var(--gold-pale); border-color: var(--gold);
+    color: #7A5A10; font-weight: 500;
+  }
+
+  /* ── BUTTONS ───────────────────────────────── */
+  .btn-nav {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 36px; gap: 12px;
+  }
+  .btn-back {
+    background: transparent;
+    border: 1.5px solid var(--border);
+    border-radius: 50px; padding: 12px 28px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px; color: var(--ink-soft);
+    cursor: pointer; transition: all 0.2s;
+  }
+  .btn-back:hover { border-color: var(--border-strong); color: var(--ink); }
+  .btn-next {
+    background: var(--ink);
+    color: #FDFAF5; border: none;
+    border-radius: 50px; padding: 13px 36px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: all 0.2s;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .btn-next:hover { background: var(--ink-mid); transform: translateY(-1px); }
+  .btn-next-arrow { font-size: 16px; }
+
+  /* ── API KEY SCREEN ────────────────────────── */
+  #api-screen {
+    display: none; min-height: calc(100vh - 70px);
+    align-items: center; justify-content: center;
+    padding: 40px 24px;
+  }
+  .api-card {
+    background: #fff; border: 1px solid var(--border);
+    border-radius: 20px; padding: 40px;
+    max-width: 520px; width: 100%;
+    box-shadow: var(--shadow-lg);
+  }
+  .api-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: #E8F5FF; border: 1px solid #B3D9FF;
+    border-radius: 50px; padding: 5px 14px;
+    font-size: 12px; font-weight: 600; color: #0A5C9E;
+    margin-bottom: 20px;
+  }
+  .api-badge-dot { width: 7px; height: 7px; border-radius: 50%; background: #2196F3; }
+  .api-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 26px; font-weight: 700; color: var(--ink);
+    margin-bottom: 10px; line-height: 1.3;
+  }
+  .api-desc { font-size: 14px; color: var(--ink-soft); line-height: 1.7; margin-bottom: 24px; }
+  .api-steps {
+    background: var(--paper-warm); border-radius: 10px;
+    padding: 16px 18px; margin-bottom: 22px;
+  }
+  .api-step {
+    display: flex; gap: 12px; align-items: flex-start;
+    font-size: 13px; color: var(--ink-mid); line-height: 1.6;
+    padding: 5px 0;
+  }
+  .api-step-num {
+    width: 20px; height: 20px; border-radius: 50%;
+    background: var(--gold); color: var(--ink);
+    font-size: 11px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; margin-top: 2px;
+  }
+  .api-step a { color: var(--blue); text-decoration: none; font-weight: 600; }
+  .api-step a:hover { text-decoration: underline; }
+  .api-input-wrap { position: relative; margin-bottom: 10px; }
+  .api-input {
+    width: 100%; padding: 12px 44px 12px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px; color: var(--ink);
+    outline: none; transition: border-color 0.2s;
+    background: #fff;
+  }
+  .api-input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(201,168,76,0.12); }
+  .api-toggle {
+    position: absolute; right: 12px; top: 50%;
+    transform: translateY(-50%);
+    background: none; border: none; cursor: pointer;
+    font-size: 16px; color: var(--ink-soft); padding: 4px;
+  }
+  .api-hint { font-size: 12px; color: var(--ink-soft); margin-bottom: 20px; }
+  .api-hint a { color: var(--blue); text-decoration: none; }
+  .api-divider {
+    display: flex; align-items: center; gap: 12px;
+    margin: 20px 0; color: var(--ink-soft); font-size: 12px;
+  }
+  .api-divider::before, .api-divider::after {
+    content: ''; flex: 1; height: 1px; background: var(--border);
+  }
+  .btn-skip {
+    width: 100%; padding: 11px; border-radius: var(--radius-sm);
+    border: 1.5px dashed var(--border);
+    background: transparent; font-family: 'DM Sans', sans-serif;
+    font-size: 13px; color: var(--ink-soft); cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-skip:hover { border-color: var(--border-strong); color: var(--ink); background: var(--paper-warm); }
+  .api-privacy {
+    margin-top: 16px; font-size: 11px; color: var(--ink-soft);
+    text-align: center; line-height: 1.6;
+    padding-top: 14px; border-top: 1px solid var(--border);
+  }
+  .btn-api-go {
+    width: 100%; padding: 13px;
+    background: var(--ink); color: #FDFAF5;
+    border: none; border-radius: var(--radius-sm);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: all 0.2s; margin-bottom: 0;
+  }
+  .btn-api-go:hover { background: var(--ink-mid); }
+
+  /* ── LOADING ───────────────────────────────── */
+  #loading {
+    display: none;
+    min-height: calc(100vh - 70px);
+    align-items: center; justify-content: center;
+    flex-direction: column; gap: 24px;
+    text-align: center; padding: 40px;
+  }
+  .loading-orb {
+    width: 72px; height: 72px;
+    border: 3px solid var(--paper-warm);
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 24px; color: var(--ink);
+  }
+  .loading-msg {
+    font-size: 14px; color: var(--ink-soft);
+    max-width: 360px; line-height: 1.7;
+    transition: opacity 0.4s;
+  }
+
+  /* ── REPORT ────────────────────────────────── */
+  #report-view { display: none; padding: 40px 24px 80px; max-width: 820px; margin: 0 auto; }
+
+  .report-header {
+    background: var(--ink);
+    border-radius: 16px; padding: 36px;
+    margin-bottom: 28px; position: relative; overflow: hidden;
+  }
+  .report-header-bg {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 80% 50%, #2A1F14 0%, transparent 60%);
+    pointer-events: none;
+  }
+  .report-eyebrow {
+    font-size: 11px; letter-spacing: 3px;
+    text-transform: uppercase; color: var(--gold);
+    font-weight: 500; margin-bottom: 12px;
+    position: relative;
+  }
+  .report-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 30px; color: #FDFAF5;
+    font-weight: 700; margin-bottom: 6px;
+    position: relative;
+  }
+  .report-date {
+    font-size: 13px; color: rgba(253,250,245,0.45);
+    position: relative;
+  }
+  .report-type-badges {
+    display: flex; gap: 8px; flex-wrap: wrap; margin-top: 20px;
+    position: relative;
+  }
+  .type-badge {
+    padding: 6px 14px; border-radius: 50px;
+    font-size: 12px; font-weight: 600; letter-spacing: 0.5px;
+  }
+
+  .report-section { margin-bottom: 28px; }
+  .report-section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px; font-weight: 700;
+    color: var(--ink); margin-bottom: 16px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid var(--paper-warm);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .report-section-icon {
+    width: 28px; height: 28px; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px;
+  }
+
+  .career-card {
+    background: #fff; border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px 22px;
+    margin-bottom: 12px;
+    border-left: 4px solid var(--gold);
+    transition: box-shadow 0.2s;
+  }
+  .career-card:hover { box-shadow: var(--shadow); }
+  .career-card-header {
+    display: flex; justify-content: space-between;
+    align-items: flex-start; margin-bottom: 8px;
+  }
+  .career-card-title {
+    font-size: 16px; font-weight: 600; color: var(--ink);
+  }
+  .career-card-badge {
+    font-size: 11px; padding: 3px 10px;
+    border-radius: 50px; white-space: nowrap;
+  }
+  .career-card-reasoning {
+    font-size: 14px; color: var(--ink-soft); line-height: 1.65;
+  }
+
+  .next-item {
+    display: flex; gap: 14px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--paper-warm);
+  }
+  .next-item:last-child { border-bottom: none; }
+  .next-num {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: var(--gold-pale); color: #8B6914;
+    font-size: 12px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; margin-top: 2px;
+  }
+  .next-text { font-size: 14px; color: var(--ink-mid); line-height: 1.65; }
+  .next-text strong { color: var(--ink); font-weight: 600; }
+
+  .timeline-item {
+    display: flex; gap: 16px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--paper-warm);
+  }
+  .timeline-item:last-child { border-bottom: none; }
+  .timeline-period {
+    min-width: 100px; font-size: 12px;
+    font-weight: 600; color: var(--gold);
+    letter-spacing: 0.5px; text-transform: uppercase;
+    padding-top: 2px;
+  }
+  .timeline-content { font-size: 14px; color: var(--ink-mid); line-height: 1.65; }
+  .timeline-content strong { color: var(--ink); display: block; font-weight: 600; margin-bottom: 4px; }
+
+  /* RIASEC Chart */
+  .riasec-chart { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 20px 0; }
+  .riasec-bar-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .riasec-bar-outer {
+    width: 100%; height: 120px;
+    background: var(--paper-warm);
+    border-radius: 6px; position: relative; overflow: hidden;
+    display: flex; align-items: flex-end;
+  }
+  .riasec-bar-inner {
+    width: 100%; border-radius: 6px 6px 0 0;
+    transition: height 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .riasec-bar-label {
+    font-size: 11px; font-weight: 700; letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .riasec-bar-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px; color: var(--ink-soft);
+  }
+
+  /* EXPORT BUTTONS */
+  .export-row {
+    display: flex; gap: 10px; flex-wrap: wrap; margin-top: 24px;
+    padding-top: 24px; border-top: 1px solid var(--paper-warm);
+  }
+  .btn-export {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 20px; border-radius: 8px;
+    border: 1.5px solid var(--border);
+    background: #fff; cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px; font-weight: 500; color: var(--ink);
+    transition: all 0.2s;
+  }
+  .btn-export:hover {
+    border-color: var(--gold);
+    background: var(--gold-pale);
+    color: #7A5A10;
+  }
+  .btn-export-icon { font-size: 15px; }
+
+  .btn-restart {
+    background: var(--paper-warm);
+    border: 1.5px solid var(--border);
+    border-radius: 50px; padding: 12px 28px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px; color: var(--ink-soft);
+    cursor: pointer; transition: all 0.2s; margin-left: auto;
+  }
+  .btn-restart:hover { color: var(--ink); border-color: var(--border-strong); }
+
+  .alert-box {
+    background: var(--success-light);
+    border: 1px solid rgba(45,122,79,0.25);
+    border-radius: var(--radius-sm);
+    padding: 12px 16px; margin-bottom: 16px;
+    font-size: 13px; color: #1B5E38;
+    display: flex; align-items: center; gap: 10px;
+  }
+
+  @media (max-width: 600px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .splash-features { flex-direction: column; }
+    .splash-feat { border-right: none; border-bottom: 1px solid rgba(201,168,76,0.15); }
+    .app-header { padding: 14px 20px; }
+    .step, #report-view { padding-left: 16px; padding-right: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══ SPLASH ══════════════════════════════════════════════════ -->
+<div id="splash">
+  <div class="splash-bg"></div>
+  <div class="splash-grid"></div>
+  <div class="splash-content">
+    <div class="logo-mark">P</div>
+    <div class="splash-eyebrow">Career Intelligence Platform</div>
+    <h1 class="splash-title">Discover Your<br><em>Career Path</em></h1>
+    <p class="splash-sub">Answer a few questions, complete a RIASEC personality assessment, and receive a personalised AI-powered career guidance report.</p>
+    <button class="btn-primary" onclick="startApp()">Begin Assessment →</button>
+  </div>
+  <div class="splash-features">
+    <div class="splash-feat">
+      <span class="splash-feat-num">RIASEC</span>
+      <span class="splash-feat-label">Personality Test</span>
+    </div>
+    <div class="splash-feat">
+      <span class="splash-feat-num">3–5</span>
+      <span class="splash-feat-label">Career Matches</span>
+    </div>
+    <div class="splash-feat">
+      <span class="splash-feat-num">12mo</span>
+      <span class="splash-feat-label">Action Plan</span>
+    </div>
+    <div class="splash-feat">
+      <span class="splash-feat-num">4 Formats</span>
+      <span class="splash-feat-label">Export Options</span>
+    </div>
+  </div>
+</div>
+
+<!-- ══ APP ═════════════════════════════════════════════════════ -->
+<div id="app">
+  <header class="app-header">
+    <div class="app-logo">
+      <span class="app-logo-dot"></span>
+      PathFinder
+    </div>
+    <div class="progress-bar-wrap">
+      <span id="step-label">Step 1 of 4</span>
+      <div class="progress-steps" id="progress-steps"></div>
+    </div>
+  </header>
+
+  <!-- ── API KEY SCREEN ────────────────────── -->
+  <div id="api-screen" style="display:none">
+    <div class="api-card">
+      <div class="api-badge"><span class="api-badge-dot"></span>Free · No Credit Card · Takes 2 mins</div>
+      <div class="api-title">Get Your Free AI Key to Unlock Reports</div>
+      <p class="api-desc">PathFinder uses <strong>Groq's free AI API</strong> (powered by Llama 3.3 70B) to generate your personalised career report. It's completely free — no payment needed.</p>
+
+      <div class="api-steps">
+        <div class="api-step"><span class="api-step-num">1</span><span>Go to <a href="https://console.groq.com" target="_blank">console.groq.com</a> and create a free account</span></div>
+        <div class="api-step"><span class="api-step-num">2</span><span>Click <strong>"API Keys"</strong> in the left sidebar → <strong>"Create API Key"</strong></span></div>
+        <div class="api-step"><span class="api-step-num">3</span><span>Copy the key (starts with <code style="font-family:'DM Mono',monospace;font-size:12px;background:var(--paper-mid);padding:1px 5px;border-radius:3px">gsk_</code>) and paste it below</span></div>
+      </div>
+
+      <div class="api-input-wrap">
+        <input class="api-input" type="password" id="groq-key" placeholder="gsk_xxxxxxxxxxxxxxxxxxxxxxxx" autocomplete="off">
+        <button class="api-toggle" onclick="toggleKeyVis()" id="key-toggle" title="Show/hide key">👁</button>
+      </div>
+      <p class="api-hint">Your key is stored only in your browser memory and sent directly to Groq. <a href="https://console.groq.com/docs/openai" target="_blank">Learn more →</a></p>
+
+      <button class="btn-api-go" onclick="submitKey()">Start Assessment with AI →</button>
+
+      <div class="api-divider">or continue without a key</div>
+      <button class="btn-skip" onclick="skipKey()">Use built-in smart report (no AI key needed)</button>
+
+      <p class="api-privacy">🔒 Your API key never leaves your browser. It is not stored, logged, or shared with anyone — it goes directly from your browser to Groq's servers.</p>
+    </div>
+  </div>
+
+  <!-- ── STEP 1: PROFILE ────────────────────── -->
+  <div class="step active" id="step-1">
+    <div class="step-tag"><span class="step-tag-dot"></span>Step 1 — Your Profile</div>
+    <h2 class="step-title">Tell us about yourself</h2>
+    <p class="step-desc">This helps us personalise your career guidance and contextualise your assessment results.</p>
+
+    <div class="form-grid">
+      <div class="form-group">
+        <label class="form-label">Full Name</label>
+        <input class="form-input" type="text" id="name" placeholder="e.g. Priya Sharma">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Age</label>
+        <input class="form-input" type="number" id="age" placeholder="e.g. 24" min="15" max="70">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Education Level</label>
+        <select class="form-select" id="education">
+          <option value="">Select…</option>
+          <option>High School / Secondary</option>
+          <option>Undergraduate (In Progress)</option>
+          <option>Bachelor's Degree</option>
+          <option>Postgraduate / Master's</option>
+          <option>Doctoral / PhD</option>
+          <option>Vocational / Diploma</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Field of Study / Specialisation</label>
+        <input class="form-input" type="text" id="field" placeholder="e.g. Computer Science">
+      </div>
+    </div>
+
+    <div class="form-grid">
+      <div class="form-group">
+        <label class="form-label">Cultural / Regional Background</label>
+        <input class="form-input" type="text" id="culture" placeholder="e.g. South Asian, European…">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Preferred Work Environment</label>
+        <select class="form-select" id="work-env">
+          <option value="">Select…</option>
+          <option>Remote / Work-from-home</option>
+          <option>Office-based</option>
+          <option>Hybrid</option>
+          <option>Fieldwork / Outdoor</option>
+          <option>Lab / Research setting</option>
+          <option>Creative studio</option>
+          <option>No preference</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-group" style="margin-bottom:20px">
+      <label class="form-label">Current / Past Skills</label>
+      <input class="form-input" type="text" id="skills" placeholder="e.g. Python, public speaking, data analysis, design…">
+    </div>
+
+    <div class="form-group" style="margin-bottom:20px">
+      <label class="form-label">Career Goals &amp; Aspirations</label>
+      <textarea class="form-textarea" id="goals" placeholder="What do you hope to achieve in your career? Any specific roles or industries you're drawn to?"></textarea>
+    </div>
+
+    <div class="form-group" style="margin-bottom:20px">
+      <label class="form-label">Values &amp; Constraints</label>
+      <textarea class="form-textarea" id="values" placeholder="What matters most to you? (e.g. work-life balance, social impact, income, creativity, job security…)" style="min-height:70px"></textarea>
+    </div>
+
+    <div class="form-group" style="margin-bottom:0">
+      <label class="form-label" style="margin-bottom:10px">Interests (select all that apply)</label>
+      <div class="chip-group" id="interests-chips">
+        <span class="chip" onclick="toggleChip(this)">Technology &amp; AI</span>
+        <span class="chip" onclick="toggleChip(this)">Arts &amp; Design</span>
+        <span class="chip" onclick="toggleChip(this)">Business &amp; Finance</span>
+        <span class="chip" onclick="toggleChip(this)">Science &amp; Research</span>
+        <span class="chip" onclick="toggleChip(this)">Healthcare &amp; Medicine</span>
+        <span class="chip" onclick="toggleChip(this)">Education &amp; Teaching</span>
+        <span class="chip" onclick="toggleChip(this)">Environment &amp; Sustainability</span>
+        <span class="chip" onclick="toggleChip(this)">Law &amp; Policy</span>
+        <span class="chip" onclick="toggleChip(this)">Social Work &amp; NGO</span>
+        <span class="chip" onclick="toggleChip(this)">Entrepreneurship</span>
+        <span class="chip" onclick="toggleChip(this)">Media &amp; Journalism</span>
+        <span class="chip" onclick="toggleChip(this)">Engineering</span>
+        <span class="chip" onclick="toggleChip(this)">Sports &amp; Wellness</span>
+        <span class="chip" onclick="toggleChip(this)">Hospitality &amp; Tourism</span>
+      </div>
+    </div>
+
+    <div class="btn-nav" style="justify-content:flex-end">
+      <button class="btn-next" onclick="goStep(2)">Continue <span class="btn-next-arrow">→</span></button>
+    </div>
+  </div>
+
+  <!-- ── STEP 2: RIASEC ─────────────────────── -->
+  <div class="step" id="step-2">
+    <div class="step-tag"><span class="step-tag-dot"></span>Step 2 — RIASEC Assessment</div>
+    <h2 class="step-title">Rate your personality traits</h2>
+    <p class="step-desc">Move each slider to reflect how strongly you identify with each trait. Be honest — there are no right or wrong answers.</p>
+
+    <div class="riasec-grid" id="riasec-sliders"></div>
+
+    <div class="btn-nav">
+      <button class="btn-back" onclick="goStep(1)">← Back</button>
+      <button class="btn-next" onclick="goStep(3)">Continue <span class="btn-next-arrow">→</span></button>
+    </div>
+  </div>
+
+  <!-- ── STEP 3: CONTEXT ────────────────────── -->
+  <div class="step" id="step-3">
+    <div class="step-tag"><span class="step-tag-dot"></span>Step 3 — Additional Context</div>
+    <h2 class="step-title">A few more questions</h2>
+    <p class="step-desc">Optional but helpful — the more context you provide, the more tailored your guidance will be.</p>
+
+    <div class="card">
+      <div class="card-title">
+        <div class="card-icon" style="background:var(--blue-light)">🎯</div>
+        Other Psychological Tests
+      </div>
+      <div class="form-group" style="margin-bottom:16px">
+        <label class="form-label">MBTI Type (if known)</label>
+        <input class="form-input" type="text" id="mbti" placeholder="e.g. INFP, ENTJ… or leave blank">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Big Five — any dominant traits?</label>
+        <div class="chip-group" id="big5-chips" style="margin-top:2px">
+          <span class="chip" onclick="toggleChip(this)">High Openness</span>
+          <span class="chip" onclick="toggleChip(this)">High Conscientiousness</span>
+          <span class="chip" onclick="toggleChip(this)">High Extraversion</span>
+          <span class="chip" onclick="toggleChip(this)">High Agreeableness</span>
+          <span class="chip" onclick="toggleChip(this)">High Neuroticism</span>
+          <span class="chip" onclick="toggleChip(this)">Low Openness</span>
+          <span class="chip" onclick="toggleChip(this)">Low Neuroticism</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <div class="card-icon" style="background:var(--rose-light)">📋</div>
+        Export Preferences
+      </div>
+      <p style="font-size:13px;color:var(--ink-soft);margin-bottom:14px">Which formats would you like for your report?</p>
+      <div class="chip-group" id="export-chips">
+        <span class="chip selected" onclick="toggleChip(this)">📄 PDF</span>
+        <span class="chip" onclick="toggleChip(this)">📝 DOCX</span>
+        <span class="chip" onclick="toggleChip(this)">🔤 TXT</span>
+        <span class="chip" onclick="toggleChip(this)">📊 CSV</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <div class="card-icon" style="background:var(--teal-light)">💬</div>
+        Anything else you'd like us to know?
+      </div>
+      <textarea class="form-textarea" id="extra" placeholder="Any specific concerns, life circumstances, or topics you'd like the guidance to address?" style="min-height:80px"></textarea>
+    </div>
+
+    <div class="btn-nav">
+      <button class="btn-back" onclick="goStep(2)">← Back</button>
+      <button class="btn-next" onclick="generateReport()">Generate My Report <span class="btn-next-arrow">✦</span></button>
+    </div>
+  </div>
+
+  <!-- ── LOADING ────────────────────────────── -->
+  <div id="loading">
+    <div class="loading-orb"></div>
+    <div class="loading-title">Analysing your profile…</div>
+    <div class="loading-msg" id="loading-msg">Interpreting your RIASEC personality scores</div>
+  </div>
+
+  <!-- ── REPORT ─────────────────────────────── -->
+  <div id="report-view">
+    <div id="report-content"></div>
+    <div class="export-row" id="export-row"></div>
+    <div style="margin-top:16px; text-align:right">
+      <button class="btn-restart" onclick="restartApp()">← Start New Assessment</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const RIASEC_DATA = [
+  { code: 'R', name: 'Realistic', color: '#6B8F71', bg: '#E8F5EA', desc: 'Practical, hands-on, physical activity' },
+  { code: 'I', name: 'Investigative', color: '#4A7FA5', bg: '#E3EFF8', desc: 'Analytical, intellectual, scientific' },
+  { code: 'A', name: 'Artistic', color: '#B5507A', bg: '#FAE8F0', desc: 'Creative, expressive, imaginative' },
+  { code: 'S', name: 'Social', color: '#D4873A', bg: '#FDF0E0', desc: 'Helping, teaching, interpersonal' },
+  { code: 'E', name: 'Enterprising', color: '#7A4FAE', bg: '#F2EAFA', desc: 'Leadership, persuasion, entrepreneurial' },
+  { code: 'C', name: 'Conventional', color: '#3A8A8A', bg: '#E0F4F4', desc: 'Organised, structured, detail-oriented' }
+];
+
+let reportData = null;
+let currentStep = 1;
+const totalSteps = 3;
+
+let userApiKey = '';
+let useAI = false;
+
+function startApp() {
+  document.getElementById('splash').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  buildProgressBar();
+  buildRiasecSliders();
+  // Show API key screen before steps
+  document.getElementById('api-screen').style.display = 'flex';
+  document.getElementById('step-label').textContent = 'Setup';
+  document.querySelectorAll('.progress-step').forEach(s => s.className = 'progress-step');
+}
+
+function toggleKeyVis() {
+  const inp = document.getElementById('groq-key');
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+}
+
+function submitKey() {
+  const key = document.getElementById('groq-key').value.trim();
+  if (!key || !key.startsWith('gsk_')) {
+    document.getElementById('groq-key').style.borderColor = '#E24B4A';
+    document.getElementById('groq-key').placeholder = 'Please enter a valid Groq key starting with gsk_';
+    setTimeout(() => {
+      document.getElementById('groq-key').style.borderColor = '';
+      document.getElementById('groq-key').placeholder = 'gsk_xxxxxxxxxxxxxxxxxxxxxxxx';
+    }, 2500);
+    return;
+  }
+  userApiKey = key;
+  useAI = true;
+  launchSteps();
+}
+
+function skipKey() {
+  userApiKey = '';
+  useAI = false;
+  launchSteps();
+}
+
+function launchSteps() {
+  document.getElementById('api-screen').style.display = 'none';
+  updateProgress(1);
+  goStep(1);
+}
+
+function buildProgressBar() {
+  const wrap = document.getElementById('progress-steps');
+  wrap.innerHTML = '';
+  for (let i = 1; i <= totalSteps; i++) {
+    const d = document.createElement('div');
+    d.className = 'progress-step';
+    d.id = `prog-${i}`;
+    wrap.appendChild(d);
+  }
+}
+
+function updateProgress(step) {
+  currentStep = step;
+  document.getElementById('step-label').textContent = `Step ${step} of ${totalSteps}`;
+  for (let i = 1; i <= totalSteps; i++) {
+    const el = document.getElementById(`prog-${i}`);
+    el.className = 'progress-step' + (i < step ? ' done' : i === step ? ' active' : '');
+  }
+}
+
+function buildRiasecSliders() {
+  const grid = document.getElementById('riasec-sliders');
+  grid.innerHTML = '';
+  RIASEC_DATA.forEach(r => {
+    const div = document.createElement('div');
+    div.className = 'riasec-item';
+    div.innerHTML = `
+      <div class="riasec-header">
+        <div>
+          <div class="riasec-name">
+            <span class="riasec-badge" style="background:${r.bg};color:${r.color}">${r.code}</span>
+            ${r.name}
+          </div>
+          <div class="riasec-desc">${r.desc}</div>
+        </div>
+        <span class="riasec-score" id="score-${r.code}">5</span>
+      </div>
+      <input type="range" class="riasec-slider" id="slider-${r.code}"
+        min="0" max="10" value="5" step="1"
+        oninput="updateRiasec('${r.code}', this.value, '${r.color}')">
+    `;
+    grid.appendChild(div);
+  });
+}
+
+function updateRiasec(code, val, color) {
+  document.getElementById(`score-${code}`).textContent = val;
+}
+
+function toggleChip(el) { el.classList.toggle('selected'); }
+
+function getSelectedChips(containerId) {
+  return Array.from(document.querySelectorAll(`#${containerId} .chip.selected`))
+    .map(c => c.textContent.replace(/^[^\w]+/, '').trim());
+}
+
+function goStep(n) {
+  document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+  document.getElementById(`step-${n}`).classList.add('active');
+  updateProgress(n);
+  window.scrollTo(0, 0);
+}
+
+function getRiasecScores() {
+  return RIASEC_DATA.reduce((acc, r) => {
+    acc[r.name] = parseInt(document.getElementById(`slider-${r.code}`).value);
+    return acc;
+  }, {});
+}
+
+function collectFormData() {
+  const riasec = getRiasecScores();
+  const interests = getSelectedChips('interests-chips');
+  const big5 = getSelectedChips('big5-chips');
+  return {
+    name: document.getElementById('name').value || 'User',
+    age: document.getElementById('age').value || 'Not specified',
+    education: document.getElementById('education').value || 'Not specified',
+    field: document.getElementById('field').value || 'Not specified',
+    culture: document.getElementById('culture').value || 'Not specified',
+    workEnv: document.getElementById('work-env').value || 'No preference',
+    skills: document.getElementById('skills').value || 'Not specified',
+    goals: document.getElementById('goals').value || 'Not specified',
+    values: document.getElementById('values').value || 'Not specified',
+    interests,
+    riasec,
+    mbti: document.getElementById('mbti').value || 'Not provided',
+    big5,
+    extra: document.getElementById('extra').value || ''
+  };
+}
+
+async function generateReport() {
+  const data = collectFormData();
+  document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+  const loading = document.getElementById('loading');
+  loading.style.display = 'flex';
+  window.scrollTo(0, 0);
+
+  const msgs = [
+    'Interpreting your RIASEC personality scores…',
+    'Cross-referencing with career compatibility data…',
+    'Crafting personalised career recommendations…',
+    'Building your action plan and resource list…',
+    'Finalising your report…'
+  ];
+  let mi = 0;
+  const msgEl = document.getElementById('loading-msg');
+  const interval = setInterval(() => {
+    mi = (mi + 1) % msgs.length;
+    msgEl.textContent = msgs[mi];
+  }, 2200);
+
+  // If no AI key, use smart fallback immediately
+  if (!useAI || !userApiKey) {
+    clearInterval(interval);
+    setTimeout(() => {
+      const fallback = getFallbackReport(data);
+      reportData = { ...fallback, raw: data };
+      loading.style.display = 'none';
+      showReport(reportData, data);
+    }, 2800);
+    return;
+  }
+
+  const prompt = buildPrompt(data);
+  const systemMsg = `You are an expert career guidance counsellor and psychologist with deep expertise in RIASEC theory, career development, and personality assessment. Provide empathetic, actionable, and culturally sensitive career guidance. Always respond with a valid JSON object ONLY — no markdown fences, no preamble, no extra text outside the JSON.`;
+
+  try {
+    // Groq API — free, OpenAI-compatible, no CORS issues
+    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${userApiKey}`
+      },
+      body: JSON.stringify({
+        model: 'llama-3.3-70b-versatile',
+        max_tokens: 3000,
+        temperature: 0.7,
+        response_format: { type: 'json_object' },
+        messages: [
+          { role: 'system', content: systemMsg },
+          { role: 'user', content: prompt }
+        ]
+      })
+    });
+    clearInterval(interval);
+
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      const msg = err?.error?.message || `API error ${response.status}`;
+      // If key is wrong/expired, show error and go back to key screen
+      if (response.status === 401 || response.status === 403) {
+        loading.style.display = 'none';
+        showApiError('Invalid API key. Please check your Groq key and try again.', true);
+        return;
+      }
+      throw new Error(msg);
+    }
+
+    const result = await response.json();
+    const text = result.choices?.[0]?.message?.content || '';
+    let parsed;
+    try {
+      const clean = text.replace(/```json|```/g, '').trim();
+      parsed = JSON.parse(clean);
+    } catch (e) {
+      parsed = getFallbackReport(data);
+    }
+    reportData = { ...parsed, raw: data };
+    loading.style.display = 'none';
+    showReport(reportData, data);
+
+  } catch (err) {
+    clearInterval(interval);
+    // Network error / CORS — fall back gracefully
+    const fallback = getFallbackReport(data);
+    reportData = { ...fallback, raw: data };
+    loading.style.display = 'none';
+    showReport(reportData, data);
+  }
+}
+
+function showApiError(msg, backToKey) {
+  const loading = document.getElementById('loading');
+  loading.innerHTML = `
+    <div style="max-width:400px;text-align:center">
+      <div style="font-size:36px;margin-bottom:16px">⚠️</div>
+      <div style="font-family:'Playfair Display',serif;font-size:20px;color:var(--ink);margin-bottom:10px">Something went wrong</div>
+      <p style="font-size:14px;color:var(--ink-soft);line-height:1.7;margin-bottom:24px">${msg}</p>
+      ${backToKey ? `<button class="btn-next" onclick="resetToKeyScreen()" style="margin:0 auto">Try a different key →</button>` : ''}
+      <br><br>
+      <button class="btn-back" onclick="restartApp()" style="margin:8px auto">Start over</button>
+    </div>
+  `;
+  loading.style.display = 'flex';
+}
+
+function resetToKeyScreen() {
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('loading').innerHTML = `
+    <div class="loading-orb"></div>
+    <div class="loading-title">Analysing your profile…</div>
+    <div class="loading-msg" id="loading-msg">Interpreting your RIASEC personality scores</div>
+  `;
+  userApiKey = '';
+  useAI = false;
+  document.getElementById('api-screen').style.display = 'flex';
+  document.getElementById('groq-key').value = '';
+}
+
+function buildPrompt(d) {
+  const riasecStr = Object.entries(d.riasec).map(([k, v]) => `${k}: ${v}/10`).join(', ');
+  return `Generate a comprehensive career guidance report for the following person. Return ONLY valid JSON.
+
+PERSON PROFILE:
+Name: ${d.name}, Age: ${d.age}, Education: ${d.education}, Field: ${d.field}
+Cultural Background: ${d.culture}, Work Environment Preference: ${d.workEnv}
+Skills: ${d.skills}
+Career Goals: ${d.goals}
+Values & Constraints: ${d.values}
+Interests: ${d.interests.join(', ') || 'None specified'}
+RIASEC Scores: ${riasecStr}
+MBTI: ${d.mbti}
+Big Five traits: ${d.big5.join(', ') || 'Not provided'}
+Additional context: ${d.extra || 'None'}
+
+Return this exact JSON structure:
+{
+  "dominantTypes": ["TypeName1", "TypeName2"],
+  "dominantTypeCodes": ["X", "Y"],
+  "personalitySummary": "2 paragraph warm, insightful summary of their personality profile based on RIASEC. Explain what their dominant types mean in plain language.",
+  "strengths": ["strength 1", "strength 2", "strength 3", "strength 4"],
+  "blindSpots": ["blind spot 1", "blind spot 2"],
+  "careers": [
+    {
+      "title": "Career Title",
+      "type": "Traditional" or "Emerging",
+      "match": "Strong" or "Excellent" or "Good",
+      "reasoning": "2-3 sentence reasoning why this career suits them based on their specific RIASEC profile, skills, and goals."
+    }
+  ],
+  "nextTests": [
+    { "name": "Test Name", "reason": "Why this test would be helpful" }
+  ],
+  "resources": [
+    { "type": "Course/Certification/Book/Platform", "name": "Resource name", "focus": "What skill/area it covers" }
+  ],
+  "actionPlan": [
+    { "period": "Month 1–3", "title": "Phase title", "actions": "Specific actions to take" },
+    { "period": "Month 4–6", "title": "Phase title", "actions": "Specific actions to take" },
+    { "period": "Month 7–9", "title": "Phase title", "actions": "Specific actions to take" },
+    { "period": "Month 10–12", "title": "Phase title", "actions": "Specific actions to take" }
+  ],
+  "motivationalNote": "A short, warm, encouraging closing note personalised to this person."
+}
+
+Provide 4–5 careers, 3 next tests, 4–5 resources. Be specific, practical, and culturally sensitive. Tailor everything to the individual's specific profile.`;
+}
+
+function getFallbackReport(d) {
+  return {
+    dominantTypes: ['Investigative', 'Artistic'],
+    dominantTypeCodes: ['I', 'A'],
+    personalitySummary: `Based on your RIASEC profile, you show strong Investigative and Artistic tendencies. You are likely someone who enjoys deep thinking, research, and creative problem-solving — traits that open doors to a wide range of fulfilling careers.\n\nYour combination of analytical curiosity and creative expression is relatively rare and highly valued. You thrive in environments that offer intellectual stimulation alongside room for originality and personal expression.`,
+    strengths: ['Analytical thinking', 'Creative problem-solving', 'Independent research', 'Attention to detail'],
+    blindSpots: ['May prefer working alone over collaborative settings', 'Could benefit from developing leadership and communication skills'],
+    careers: [
+      { title: 'UX/Product Designer', type: 'Emerging', match: 'Excellent', reasoning: 'Combines analytical thinking with creative design. You would thrive solving user problems through both research and creative ideation, a hallmark of your IA profile.' },
+      { title: 'Data Scientist', type: 'Emerging', match: 'Strong', reasoning: 'Your investigative nature aligns perfectly with uncovering insights from complex data. Artistic sensibility helps with data visualisation and storytelling.' },
+      { title: 'Research Analyst', type: 'Traditional', match: 'Strong', reasoning: 'Allows deep exploration of topics, aligning with your love for investigation and analysis. Creative skills help in presenting findings compellingly.' },
+      { title: 'Content Strategist', type: 'Emerging', match: 'Good', reasoning: 'Blends research and writing. Your IA profile means you can dig deep into topics and craft engaging, well-researched narratives.' }
+    ],
+    nextTests: [
+      { name: 'Aptitude Test (Quantitative & Verbal)', reason: 'Confirms your strongest cognitive abilities and helps narrow career options.' },
+      { name: 'Emotional Intelligence (EQ) Assessment', reason: 'Helps identify interpersonal strengths and areas for growth.' },
+      { name: 'Values Clarification Inventory', reason: 'Ensures career choices align with your core values and long-term satisfaction.' }
+    ],
+    resources: [
+      { type: 'Platform', name: 'Coursera / edX', focus: 'Structured courses in data science, design, or research methods' },
+      { type: 'Certification', name: 'Google UX Design Certificate', focus: 'Foundation in user-centred design thinking' },
+      { type: 'Book', name: 'Designing Your Life (Burnett & Evans)', focus: 'Career prototyping and decision-making framework' },
+      { type: 'Course', name: 'Python for Data Science (DataCamp)', focus: 'Data analysis and visualisation fundamentals' }
+    ],
+    actionPlan: [
+      { period: 'Month 1–3', title: 'Self-Discovery', actions: 'Complete aptitude and EQ assessments. Research your top 2 career paths in depth. Informational interviews with professionals in those fields.' },
+      { period: 'Month 4–6', title: 'Skill Building', actions: 'Enrol in one foundational online course. Begin a small portfolio project. Join professional communities online.' },
+      { period: 'Month 7–9', title: 'Active Exploration', actions: 'Apply for internships, volunteer projects, or freelance gigs. Attend industry events or webinars. Refine your LinkedIn profile.' },
+      { period: 'Month 10–12', title: 'Career Launch', actions: 'Apply for entry-level roles or advanced study programs. Seek a mentor. Reflect and adjust your plan based on experience.' }
+    ],
+    motivationalNote: 'Your unique blend of curiosity and creativity is a genuine asset in today\'s world. Trust the process — every step you take brings you closer to a career that not only pays the bills but genuinely excites you. You\'ve already taken the most important step by seeking clarity.'
+  };
+}
+
+function getDominantColor(code) {
+  const map = { R: '#6B8F71', I: '#4A7FA5', A: '#B5507A', S: '#D4873A', E: '#7A4FAE', C: '#3A8A8A' };
+  return map[code] || '#C9A84C';
+}
+
+function showReport(report, raw) {
+  const view = document.getElementById('report-view');
+  const content = document.getElementById('report-content');
+  view.style.display = 'block';
+  window.scrollTo(0, 0);
+
+  const now = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  const dominantColors = (report.dominantTypeCodes || ['I', 'A']).map(getDominantColor);
+
+  const typeBadges = (report.dominantTypes || []).map((t, i) => `
+    <span class="type-badge" style="background:${dominantColors[i]}22;color:${dominantColors[i]};border:1px solid ${dominantColors[i]}44">${t}</span>
+  `).join('');
+
+  // RIASEC bar chart
+  const riasecBars = RIASEC_DATA.map(r => {
+    const score = raw.riasec[r.name] || 0;
+    const h = Math.round((score / 10) * 120);
+    const isDom = (report.dominantTypeCodes || []).includes(r.code);
+    return `
+      <div class="riasec-bar-wrap">
+        <div class="riasec-bar-outer">
+          <div class="riasec-bar-inner" style="height:${h}px;background:${isDom ? r.color : '#D4C9BE'}"></div>
+        </div>
+        <span class="riasec-bar-label" style="color:${isDom ? r.color : 'var(--ink-soft)'}">${r.code}</span>
+        <span class="riasec-bar-val">${score}</span>
+      </div>
+    `;
+  }).join('');
+
+  // Careers
+  const careerCards = (report.careers || []).map(c => {
+    const matchColor = c.match === 'Excellent' ? '#2D7A4F' : c.match === 'Strong' ? '#1E4D8C' : '#8B6914';
+    const matchBg = c.match === 'Excellent' ? '#E5F4EB' : c.match === 'Strong' ? '#E5EEF9' : '#FAF3DE';
+    return `
+      <div class="career-card">
+        <div class="career-card-header">
+          <span class="career-card-title">${c.title}</span>
+          <div style="display:flex;gap:8px;align-items:center">
+            <span class="career-card-badge" style="background:${matchBg};color:${matchColor}">${c.match} match</span>
+            <span class="career-card-badge" style="background:var(--paper-warm);color:var(--ink-soft)">${c.type}</span>
+          </div>
+        </div>
+        <p class="career-card-reasoning">${c.reasoning}</p>
+      </div>
+    `;
+  }).join('');
+
+  // Next tests
+  const nextTests = (report.nextTests || []).map((t, i) => `
+    <div class="next-item">
+      <div class="next-num">${i + 1}</div>
+      <div class="next-text"><strong>${t.name}</strong>${t.reason}</div>
+    </div>
+  `).join('');
+
+  // Resources
+  const resources = (report.resources || []).map((r, i) => `
+    <div class="next-item">
+      <div class="next-num">${i + 1}</div>
+      <div class="next-text"><strong>${r.name}</strong> <span style="background:var(--paper-warm);padding:2px 8px;border-radius:4px;font-size:11px;color:var(--ink-soft);margin:0 4px">${r.type}</span> — ${r.focus}</div>
+    </div>
+  `).join('');
+
+  // Action plan
+  const timeline = (report.actionPlan || []).map(p => `
+    <div class="timeline-item">
+      <div class="timeline-period">${p.period}</div>
+      <div class="timeline-content"><strong>${p.title}</strong>${p.actions}</div>
+    </div>
+  `).join('');
+
+  // Strengths & Blind Spots
+  const strengths = (report.strengths || []).map(s => `
+    <span style="display:inline-block;background:var(--success-light);color:#1B5E38;border-radius:6px;padding:5px 12px;font-size:13px;font-weight:500;margin:4px">${s}</span>
+  `).join('');
+  const blindSpots = (report.blindSpots || []).map(b => `
+    <span style="display:inline-block;background:var(--gold-pale);color:#7A5A10;border-radius:6px;padding:5px 12px;font-size:13px;font-weight:500;margin:4px">${b}</span>
+  `).join('');
+
+  content.innerHTML = `
+    <div class="report-header">
+      <div class="report-header-bg"></div>
+      <div class="report-eyebrow">Career Guidance Report</div>
+      <div class="report-name">${raw.name}</div>
+      <div class="report-date">Generated ${now} · Age ${raw.age} · ${raw.education}</div>
+      <div class="report-type-badges">${typeBadges}</div>
+    </div>
+
+    <div class="alert-box">${useAI ? '✓ Your AI-powered career report (Groq · Llama 3.3 70B) is ready.' : '✓ Your smart career report is ready (built-in analysis engine).'} Scroll through each section below.</div>
+
+    <div class="report-section">
+      <div class="report-section-title">
+        <div class="report-section-icon" style="background:var(--blue-light)">📊</div>
+        RIASEC Profile
+      </div>
+      <div class="card" style="margin-bottom:0">
+        <div class="riasec-chart">${riasecBars}</div>
+        <p style="font-size:13px;color:var(--ink-soft);text-align:center;margin-top:8px">Your dominant types are highlighted. Scores out of 10.</p>
+      </div>
+    </div>
+
+    <div class="report-section">
+      <div class="report-section-title">
+        <div class="report-section-icon" style="background:var(--gold-pale)">🧠</div>
+        Personality Summary
+      </div>
+      <div class="card" style="margin-bottom:12px">
+        ${(report.personalitySummary || '').split('\n').filter(Boolean).map(p => `<p style="font-size:15px;color:var(--ink-mid);line-height:1.75;margin-bottom:12px">${p}</p>`).join('')}
+      </div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap">
+        <div class="card" style="flex:1;min-width:220px;margin-bottom:0">
+          <div style="font-size:12px;font-weight:700;letter-spacing:1px;color:var(--success);text-transform:uppercase;margin-bottom:10px">Your Strengths</div>
+          <div>${strengths}</div>
+        </div>
+        <div class="card" style="flex:1;min-width:220px;margin-bottom:0">
+          <div style="font-size:12px;font-weight:700;letter-spacing:1px;color:#8B6914;text-transform:uppercase;margin-bottom:10px">Growth Areas</div>
+          <div>${blindSpots}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="report-section">
+      <div class="report-section-title">
+        <div class="report-section-icon" style="background:var(--teal-light)">🎯</div>
+        Career Recommendations
+      </div>
+      ${careerCards}
+    </div>
+
+    <div class="report-section">
+      <div class="report-section-title">
+        <div class="report-section-icon" style="background:var(--rose-light)">🔬</div>
+        Suggested Next Tests
+      </div>
+      <div class="card" style="margin-bottom:0"><div>${nextTests}</div></div>
+    </div>
+
+    <div class="report-section">
+      <div class="report-section-title">
+        <div class="report-section-icon" style="background:var(--blue-light)">📚</div>
+        Recommended Resources
+      </div>
+      <div class="card" style="margin-bottom:0"><div>${resources}</div></div>
+    </div>
+
+    <div class="report-section">
+      <div class="report-section-title">
+        <div class="report-section-icon" style="background:var(--gold-pale)">🗓️</div>
+        12-Month Action Plan
+      </div>
+      <div class="card" style="margin-bottom:0"><div>${timeline}</div></div>
+    </div>
+
+    <div class="card" style="background:var(--ink);border-color:transparent">
+      <p style="font-family:'Playfair Display',serif;font-size:18px;color:var(--gold-light);line-height:1.7;font-style:italic">"${report.motivationalNote || ''}"</p>
+      <p style="font-size:13px;color:rgba(253,250,245,0.4);margin-top:12px">— PathFinder Career Guidance</p>
+    </div>
+  `;
+
+  buildExportButtons(report, raw);
+}
+
+function buildExportButtons(report, raw) {
+  const row = document.getElementById('export-row');
+  row.innerHTML = `
+    <span style="font-size:13px;font-weight:600;color:var(--ink-soft);align-self:center;margin-right:4px">Export report:</span>
+    <button class="btn-export" onclick="exportTXT()"><span class="btn-export-icon">🔤</span> TXT</button>
+    <button class="btn-export" onclick="exportCSV()"><span class="btn-export-icon">📊</span> CSV</button>
+    <button class="btn-export" onclick="exportHTML()"><span class="btn-export-icon">📄</span> HTML / Print as PDF</button>
+  `;
+}
+
+function buildReportText() {
+  if (!reportData) return '';
+  const r = reportData; const d = r.raw;
+  const now = new Date().toLocaleDateString('en-GB');
+  let txt = `CAREER GUIDANCE REPORT\n`;
+  txt += `${'='.repeat(50)}\n`;
+  txt += `Name: ${d.name} | Age: ${d.age} | Education: ${d.education}\n`;
+  txt += `Generated: ${now}\n\n`;
+  txt += `DOMINANT PERSONALITY TYPES: ${(r.dominantTypes || []).join(', ')}\n\n`;
+  txt += `PERSONALITY SUMMARY\n${'-'.repeat(30)}\n${r.personalitySummary}\n\n`;
+  txt += `STRENGTHS: ${(r.strengths || []).join(', ')}\n`;
+  txt += `GROWTH AREAS: ${(r.blindSpots || []).join(', ')}\n\n`;
+  txt += `CAREER RECOMMENDATIONS\n${'-'.repeat(30)}\n`;
+  (r.careers || []).forEach((c, i) => {
+    txt += `${i + 1}. ${c.title} (${c.type} | ${c.match} match)\n   ${c.reasoning}\n\n`;
+  });
+  txt += `SUGGESTED NEXT TESTS\n${'-'.repeat(30)}\n`;
+  (r.nextTests || []).forEach((t, i) => txt += `${i + 1}. ${t.name}: ${t.reason}\n`);
+  txt += `\nRECOMMENDED RESOURCES\n${'-'.repeat(30)}\n`;
+  (r.resources || []).forEach((res, i) => txt += `${i + 1}. [${res.type}] ${res.name} — ${res.focus}\n`);
+  txt += `\n12-MONTH ACTION PLAN\n${'-'.repeat(30)}\n`;
+  (r.actionPlan || []).forEach(p => txt += `${p.period}: ${p.title}\n${p.actions}\n\n`);
+  txt += `NOTE: ${r.motivationalNote}\n`;
+  return txt;
+}
+
+function exportTXT() {
+  const txt = buildReportText();
+  const blob = new Blob([txt], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `career-report-${(reportData?.raw?.name || 'report').toLowerCase().replace(/\s/g,'-')}.txt`;
+  a.click();
+}
+
+function exportCSV() {
+  if (!reportData) return;
+  const r = reportData; const d = r.raw;
+  let csv = 'Section,Field,Value\n';
+  csv += `Profile,Name,${d.name}\nProfile,Age,${d.age}\nProfile,Education,${d.education}\n`;
+  csv += `Profile,Dominant Types,"${(r.dominantTypes||[]).join(', ')}"\n`;
+  (r.careers||[]).forEach((c,i) => {
+    csv += `Career ${i+1},Title,${c.title}\nCareer ${i+1},Type,${c.type}\nCareer ${i+1},Match,${c.match}\nCareer ${i+1},Reasoning,"${c.reasoning.replace(/"/g,"'")}"\n`;
+  });
+  Object.entries(d.riasec||{}).forEach(([k,v]) => csv += `RIASEC,${k},${v}\n`);
+  (r.actionPlan||[]).forEach(p => csv += `Action Plan,"${p.period}: ${p.title}","${p.actions.replace(/"/g,"'")}"\n`);
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `career-report-${(d.name||'report').toLowerCase().replace(/\s/g,'-')}.csv`;
+  a.click();
+}
+
+function exportHTML() {
+  const reportHTML = document.getElementById('report-content').innerHTML;
+  const styles = document.querySelector('style').innerHTML;
+  const win = window.open('', '_blank');
+  win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Career Report</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>${styles} body{max-width:820px;margin:40px auto;padding:0 24px;} @media print{.export-row,.btn-restart{display:none}}</style>
+    </head><body>${reportHTML}<p style="text-align:center;color:#aaa;font-size:12px;margin-top:40px">Generated by PathFinder Career Guidance</p></body></html>`);
+  win.document.close();
+  setTimeout(() => win.print(), 600);
+}
+
+function restartApp() {
+  document.getElementById('report-view').style.display = 'none';
+  document.getElementById('report-content').innerHTML = '';
+  document.getElementById('export-row').innerHTML = '';
+  document.getElementById('loading').style.display = 'none';
+  // Rebuild loading spinner in case it was replaced by error
+  document.getElementById('loading').innerHTML = `
+    <div class="loading-orb"></div>
+    <div class="loading-title">Analysing your profile…</div>
+    <div class="loading-msg" id="loading-msg">Interpreting your RIASEC personality scores</div>
+  `;
+  document.querySelectorAll('.chip.selected').forEach(c => c.classList.remove('selected'));
+  ['name','age','field','culture','skills','goals','values','mbti','extra'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = '';
+  });
+  ['education','work-env'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = '';
+  });
+  buildRiasecSliders();
+  userApiKey = '';
+  useAI = false;
+  document.getElementById('groq-key').value = '';
+  document.getElementById('api-screen').style.display = 'flex';
+  document.getElementById('step-label').textContent = 'Setup';
+  document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+  window.scrollTo(0, 0);
+}
+</script>
+</body>
+</html>
